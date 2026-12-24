@@ -1,5 +1,6 @@
 package me.yetone.alma.design
 
+import android.graphics.RenderEffect
 import android.graphics.RuntimeShader
 import android.os.Build
 import androidx.compose.animation.core.Animatable
@@ -146,7 +147,7 @@ fun Modifier.sendRipple(ripple: SendRipple): Modifier = composed {
         .graphicsLayer {
             val t = time.value
             val o = ripple.origin
-            renderEffect = shader.effect(t, o, at, density)
+            renderEffect = shader.effect(t, o, at, density)?.asComposeRenderEffect()
         }
 }
 
@@ -158,7 +159,7 @@ private class SendRippleShader {
         null
     }
 
-    fun effect(t: Float, o: Offset, at: FloatArray, density: Float): androidx.compose.ui.graphics.RenderEffect? {
+    fun effect(t: Float, o: Offset, at: FloatArray, density: Float): RenderEffect? {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return null
         val shader = shader ?: return null
         if (t <= 0f || t >= SendRipple.DURATION || o == Offset.Unspecified) return null
@@ -168,13 +169,9 @@ private class SendRippleShader {
         shader.setFloatUniform("frequency", SendRipple.FREQUENCY)
         shader.setFloatUniform("decay", SendRipple.DECAY)
         shader.setFloatUniform("speed", SendRipple.SPEED_DP * density)
-        val effect = android.graphics.RenderEffect.createRuntimeShaderEffect(shader, "content")
-        return effect.toCompose()
+        return RenderEffect.createRuntimeShaderEffect(shader, "content")
     }
 }
-
-private fun android.graphics.RenderEffect.toCompose(): androidx.compose.ui.graphics.RenderEffect =
-    asComposeRenderEffect()
 
 /** cubic-bezier(.23, 1, .32, 1), near enough: a strong ease-out. */
 private fun easeOut(x: Float): Float = 1f - (1f - x.coerceIn(0f, 1f)).pow(4)
